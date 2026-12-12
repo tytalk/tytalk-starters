@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TyTalk Voice Room &amp; Werewolf Starter</title>
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --ink:#f3f4f6; --muted:#9ca3af; --pri:#3b82f6; --ok:#10b981; --warn:#f59e0b; --err:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
+    header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; border-bottom:1px solid var(--border); background:#0d1320; }
+    .badge { font-size:12px; padding:3px 9px; border-radius:999px; background:rgba(59,130,246,.16); color:#93c5fd; font-weight:600; }
+    .wrap { max-width:1080px; margin:24px auto; padding:0 16px; display:grid; gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; }
+    .grid-2 { display:grid; grid-template-columns:2fr 1fr; gap:16px; }
+    @media (max-width:820px){ .grid-2 { grid-template-columns:1fr; } }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    input, select { background:#0b1220; border:1px solid #334155; color:var(--ink); border-radius:8px; padding:9px 12px; font-size:14px; }
+    button { border:0; border-radius:8px; padding:9px 14px; font-weight:600; cursor:pointer; background:#1f2937; color:var(--ink); }
+    button.primary { background:var(--pri); color:#fff; }
+    button.ok { background:var(--ok); color:#042f2e; }
+    button.warn { background:var(--warn); color:#1f1300; }
+    button.danger { background:var(--err); color:#fff; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .seats { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-top:14px; }
+    @media (max-width:640px){ .seats { grid-template-columns:repeat(2, 1fr); } }
+    .seat { border:1px solid #263144; border-radius:12px; padding:14px 10px; text-align:center; background:#0b1220; transition:.15s; }
+    .seat.live { border-color:var(--ok); box-shadow:0 0 0 2px rgba(16,185,129,.22); }
+    .avatar { width:46px; height:46px; margin:0 auto 8px; border-radius:50%; background:#1e293b; display:grid; place-items:center; font-weight:700; font-size:17px; }
+    .seat.live .avatar { background:linear-gradient(135deg,#10b981,#2563eb); color:#fff; }
+    .muted { color:var(--muted); font-size:13px; }
+    .log { height:210px; overflow:auto; background:#070b13; border:1px solid var(--border); border-radius:10px; padding:10px; font-size:13px; display:flex; flex-direction:column; gap:6px; }
+    .hidden { display:none !important; }
+    .banner { padding:10px 14px; border-radius:10px; background:rgba(245,158,11,.14); border:1px solid rgba(245,158,11,.35); color:#fde68a; font-size:13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <strong>🎙️ TyTalk Voice Room &amp; Werewolf Kit</strong>
+      <span class="badge">grant_required · 48kHz Opus + DTX</span>
+    </div>
+    <div class="row">
+      <span id="status-pill" class="muted">Offline</span>
+      <a href="https://tytalk.cc/docs#sdk-center" target="_blank" rel="noreferrer" style="color:#93c5fd;font-size:13px">Docs ↗</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="cfg-warn" class="banner hidden">
+      Configure <code>TYTALK_APP_ID</code> &amp; <code>TYTALK_APP_SECRET</code> in <code>.env</code> (get 10,000 free min/mo at <a href="https://console.tytalk.cc/" target="_blank" style="color:#fff">console.tytalk.cc</a>) then restart <code>npm start</code>.
+    </div>
+
+    <section id="join-card" class="card">
+      <h3 style="margin:0 0 12px">1. Join Voice Stage</h3>
+      <form id="join-form" class="row">
+        <input id="room-name" value="werewolf-table-01" placeholder="Room name" required />
+        <input id="uid" value="" placeholder="Nickname (e.g. wolf-1)" required />
+        <select id="role">
+          <option value="moderator">Host / Moderator (Controls Mics)</option>
+          <option value="listener">Player / Listener (Raise Hand)</option>
+          <option value="speaker">Pre-Approved Speaker</option>
+        </select>
+        <button type="submit" class="primary">Enter Voice Room</button>
+      </form>
+    </section>
+
+    <section id="stage-view" class="grid-2 hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <strong id="stage-title">Room</strong>
+            <div id="stage-meta" class="muted">—</div>
+          </div>
+          <div class="row">
+            <button id="btn-speak" class="ok">🎙️ Take Mic</button>
+            <button id="btn-mute" disabled>🔇 Mute</button>
+            <button id="btn-hand" class="warn">✋ Raise Hand</button>
+            <button id="btn-bgm">🎵 Stereo BGM</button>
+            <button id="btn-leave" class="danger">Leave</button>
+          </div>
+        </div>
+
+        <div id="seats" class="seats"></div>
+
+        <div id="host-panel" class="hidden" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px">
+            <strong>🐺 Host Mic Gating &amp; Werewolf Phase Control</strong>
+            <button id="btn-refresh-spk" style="font-size:12px">↻ Refresh Grants</button>
+          </div>
+          <div class="row" style="margin-bottom:10px">
+            <input id="phase-uids" style="flex:1;min-width:220px" placeholder="Comma-separated UIDs allowed in Night Phase (e.g. wolf-1,wolf-2)" />
+            <button id="btn-night" class="warn">🌙 Night Phase (Sync Only Listed)</button>
+            <button id="btn-day" class="primary">☀️ Day Phase (Allow Self + Hands)</button>
+          </div>
+          <div id="hands-list" class="muted">No raised hands yet.</div>
+          <div id="grants-list" class="muted" style="margin-top:6px">Authorized speakers: —</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong style="display:block;margin-bottom:10px">💬 Live Room Chat &amp; Telemetry</strong>
+        <div id="chat-log" class="log"></div>
+        <form id="chat-form" class="row" style="margin-top:10px">
+          <input id="chat-input" style="flex:1" placeholder="Send message..." />
+          <button type="submit" class="primary">Send</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

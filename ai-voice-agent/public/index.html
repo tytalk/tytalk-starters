@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TyTalk Cloud — Real-Time AI Voice Agent Starter</title>
+  <style>
+    :root { --bg:#070b14; --card:#101727; --border:#1e293b; --ink:#f8fafc; --muted:#94a3b8; --pri:#6366f1; --ok:#10b981; --warn:#f59e0b; --err:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
+    header { display:flex; justify-content:space-between; align-items:center; padding:14px 22px; background:#0b1120; border-bottom:1px solid var(--border); }
+    .pill { font-size:12px; padding:4px 10px; border-radius:999px; background:#1e293b; color:#cbd5e1; font-weight:600; }
+    .pill.ok { background:rgba(16,185,129,.16); color:#6ee7b7; }
+    .wrap { max-width:900px; margin:26px auto; padding:0 16px; display:grid; gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:22px; }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    input, select { background:#09101d; border:1px solid #334155; color:var(--ink); border-radius:9px; padding:9px 12px; font-size:14px; }
+    button { border:0; border-radius:9px; padding:10px 15px; font-weight:600; cursor:pointer; background:#1f2937; color:var(--ink); }
+    button.primary { background:linear-gradient(135deg,#4f46e5,#2563eb); color:#fff; }
+    button.ok { background:var(--ok); color:#042f2e; }
+    button.warn { background:var(--warn); color:#1f1300; }
+    button.danger { background:var(--err); color:#fff; }
+    .orb-wrap { display:flex; flex-direction:column; align-items:center; padding:18px 0; gap:12px; }
+    .orb { width:116px; height:116px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #818cf8, #2563eb 65%, #1e1b4b); box-shadow:0 0 36px rgba(99,102,241,.42); transition:.2s transform, .2s box-shadow; display:grid; place-items:center; font-size:34px; }
+    .orb.listening { transform:scale(1.08); box-shadow:0 0 54px rgba(16,185,129,.55); background:radial-gradient(circle at 35% 35%, #34d399, #059669 65%, #064e3b); }
+    .orb.speaking { transform:scale(1.12); box-shadow:0 0 58px rgba(129,140,248,.65); }
+    .transcript { height:250px; overflow:auto; background:#060a12; border:1px solid var(--border); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; font-size:14px; }
+    .msg { padding:9px 12px; border-radius:10px; max-width:85%; line-height:1.45; }
+    .msg.user { align-self:flex-end; background:#1d4ed8; color:#fff; }
+    .msg.ai { align-self:flex-start; background:#1e293b; color:#f1f5f9; }
+    .msg.sys { align-self:center; background:transparent; color:var(--muted); font-size:12px; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <strong>🤖 TyTalk Real-Time AI Voice Agent</strong>
+      <span id="llm-pill" class="pill">Checking...</span>
+    </div>
+    <div class="row">
+      <span id="rtc-pill" class="pill">RTC Idle</span>
+      <a href="https://tytalk.cc/docs#sdk-center" target="_blank" rel="noreferrer" style="color:#93c5fd;font-size:13px">Docs ↗</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:14px">
+        <div class="row">
+          <select id="persona-sel"></select>
+          <button id="btn-start" class="primary">🎙️ Start Voice Session</button>
+          <button id="btn-barge" class="warn hidden">⚡ Interrupt (Barge-In)</button>
+          <button id="btn-stop" class="danger hidden">⏹ End Session</button>
+        </div>
+        <span id="telemetry" style="font-size:12.5px;color:var(--muted)">Turn Latency: —</span>
+      </div>
+
+      <div class="orb-wrap">
+        <div id="orb" class="orb">🤖</div>
+        <div id="orb-state" style="font-size:13.5px;color:var(--muted)">Select a regional language persona and start talking</div>
+      </div>
+
+      <div id="transcript" class="transcript"></div>
+
+      <form id="prompt-form" class="row" style="margin-top:12px">
+        <input id="prompt-input" style="flex:1" placeholder="Speak into your mic OR type a voice turn here..." />
+        <button id="btn-listen" type="button" class="ok hidden">🎤 Push-to-Talk STT</button>
+        <button type="submit" class="primary">Send Turn</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

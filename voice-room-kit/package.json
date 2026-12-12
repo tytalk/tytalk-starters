@@ -1,0 +1,17 @@
+{
+  "name": "tytalk-voice-room-kit",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "TyTalk Cloud starter for high-concurrency Social Voice Rooms & Werewolf games with server-side grant_required mic control",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@tytalk/sdk": "^1.2.0",
+    "@tytalk/server-sdk": "^1.2.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
